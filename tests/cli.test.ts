@@ -38,4 +38,34 @@ test('CLI imports trusted TypeScript offline and emits escaped blocked audit on 
   const html = await read('report.html');
   assert.match(html, /&lt;script&gt;/);
   assert.doesNotMatch(html, /<script/i);
+
+  const sudoFile = join(out, 'sudo-replica.mts');
+  await writeFile(
+    sudoFile,
+    `export default {
+      url: 'https://example.invalid',
+      database: 'copy',
+      preflight: { username: 'gate', password: 'preflight-secret-value' },
+      sudo: { issuer: { username: 'issuer', password: 'issuer-secret-value' }, actionId: 42 },
+      personas: { sales: 'seller', billing: 3 },
+    } as const;`,
+  );
+  const sudoDenied = cli(
+    'run',
+    '--connection',
+    sudoFile,
+    '--policy',
+    join(out, 'allowed.json'),
+    '--revision',
+    'abc',
+  );
+  assert.equal(sudoDenied.status, 2, sudoDenied.stderr);
+  const outputs = [
+    sudoDenied.stdout,
+    sudoDenied.stderr,
+    await read('report.json'),
+    await read('report.md'),
+    await read('report.html'),
+  ].join('\n');
+  assert.doesNotMatch(outputs, /preflight-secret-value|issuer-secret-value/);
 });

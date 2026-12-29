@@ -22,12 +22,13 @@
     "check:odoo18": "npm run build && ODOO_VERSION=18 node --test tests/odoo18.ts"
   },
   "dependencies": {
-    "@godoo-dev/client": "0.13.0",
+    "@godoo-dev/client": "0.13.1",
+    "@godoo-dev/sudo": "0.1.0",
     "tsx": "^4.21.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@godoo-dev/testcontainers": "1.1.5",
+    "@godoo-dev/testcontainers": "1.1.6",
     "@types/node": "^26.6.6",
     "eslint": "^10.14.0",
     "prettier": "^3.9.10",

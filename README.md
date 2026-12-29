@@ -79,8 +79,34 @@ export default {
 } satisfies Connection;
 ```
 
-Each credential is a `{ username, password }` pair. List approved origin and
-database pairs in `allowed.json`.
+Each credential is a `{ username, password }` pair. To avoid storing per-persona
+passwords, configure an optional `sudo` block backed by
+[Godoo Sudo](https://github.com/godoo-dev/godoo-sudo) and pass a user login
+string or positive numeric user ID for any issuer-backed persona. Static and
+issuer-backed personas can be mixed in the same connection, but a static persona
+cannot reuse the Sudo issuer's username. Keep RPC debug logging disabled on
+credential-bearing runs.
+
+```ts
+import type { Connection } from '@godoo-dev/attest';
+import { credentials } from './secrets.mjs';
+
+export default {
+  url: 'https://replica.example',
+  database: 'acceptance',
+  preflight: await credentials('reader'),
+  sudo: {
+    issuer: await credentials('attest-issuer'),
+    actionId: 42,
+  },
+  personas: {
+    sales: 'sales@example.com',
+    billing: 24,
+  },
+} satisfies Connection;
+```
+
+List approved origin and database pairs in `allowed.json`.
 
 ```json
 [{ "url": "https://replica.example", "database": "acceptance" }]
@@ -90,9 +116,14 @@ Use a canonical HTTP or HTTPS origin, including any non-default port.
 Before connecting, Attest matches both values against one entry. Redirects
 are refused. There is no environment fallback. The preflight account must
 read the server version, get the exact string `true` for `database.is_neutralized`
-from `ir.config_parameter` and check required addons. Attest authenticates
-all named personas on that same target and exposes only their `OdooClient`
-instances as `clients`. Use a separate account for each department.
+from `ir.config_parameter` and check required addons. Only after the policy
+allowlist and neutralization check pass does Attest authenticate static personas
+or request short-lived job credentials from Sudo. Attest exposes only persona
+`OdooClient` instances as `clients` (never the issuer client or raw keys;
+agreements are still trusted code) and attempts to revoke the issued job batch
+on every exit path. Network failure or abrupt process termination can prevent
+confirmed revocation, leaving Sudo's cleanup job to expire those keys. Use a
+separate account for each department.
 
 ```sh
 npx attest run agreements.mts --connection replica.mts --policy allowed.json \
