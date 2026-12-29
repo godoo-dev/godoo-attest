@@ -1,0 +1,93 @@
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_sha:
+        description: Exact main commit to release
+        type: string
+        required: true
+      publish:
+        description: Publish the checked packages
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    if: >-
+      github.repository == 'godoo-dev/godoo-attest' && github.ref == 'refs/heads/main' &&
+      github.run_attempt == '1' && inputs.candidate_sha == github.sha
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      tarball: ${{ steps.pack.outputs.tarball }}
+      npm_hash: ${{ steps.pack.outputs.npm_hash }}
+    steps:
+      - name: Require CI for the exact main commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED: ${{ inputs.candidate_sha }}
+        run: |
+          test "$EXPECTED" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=push&branch=main&head_sha=$GITHUB_SHA" |
+            jq -er '.workflow_runs[0] | select(.conclusion == "success") | .id')
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" |
+            jq -e 'any(.jobs[]; .name == "required" and .conclusion == "success")'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - &node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.22.2'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - id: pack
+        shell: bash
+        run: |
+          version=$(node -p "require('./package.json').version")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          npm pack --pack-destination "$RUNNER_TEMP"
+          tarball="$RUNNER_TEMP/godoo-dev-attest-$version.tgz"
+          tar -xOzf "$tarball" package/package.json |
+            jq -e --arg version "$version" '.name == "@godoo-dev/attest" and .version == $version and
+              .repository.url == "git+https://github.com/godoo-dev/godoo-attest.git" and
+              .publishConfig.registry == "https://registry.npmjs.org"'
+          # Keep each encoded package below the runner's per-variable limit.
+          test "$(stat -c %s "$tarball")" -le 73728
+          echo "tarball=$(base64 -w0 "$tarball")" >> "$GITHUB_OUTPUT"
+          echo "npm_hash=$(sha512sum "$tarball" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      # The release coordinator reads these steps from the original run attempt.
+      - name: npm sha512 ${{ steps.pack.outputs.npm_hash }}
+        env:
+          HASH: ${{ steps.pack.outputs.npm_hash }}
+        run: '[[ "$HASH" =~ ^[0-9a-f]{128}$ ]]'
+
+  publish:
+    needs: preflight
+    if: inputs.publish && github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm-release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - *node
+      - name: Publish the checked tarball
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARBALL: ${{ needs.preflight.outputs.tarball }}
+          EXPECTED: ${{ needs.preflight.outputs.npm_hash }}
+        run: |
+          printf %s "$TARBALL" | base64 -d > package.tgz
+          test "$(sha512sum package.tgz | cut -d' ' -f1)" = "$EXPECTED"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          npm publish ./package.tgz --ignore-scripts --access public --registry=https://registry.npmjs.org

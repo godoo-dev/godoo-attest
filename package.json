@@ -1,0 +1,37 @@
+{
+  "name": "@godoo-dev/attest",
+  "version": "0.1.0",
+  "description": "Check business agreements on neutralized Odoo replicas",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/godoo-dev/godoo-attest.git" },
+  "publishConfig": { "access": "public", "registry": "https://registry.npmjs.org" },
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "bin": { "attest": "./dist/cli.js" },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src tests",
+    "format": "prettier --write src tests",
+    "format:check": "prettier --check src tests",
+    "test": "node --test tests/*.test.ts",
+    "check": "npm run build && npm run typecheck && npm run lint && npm run format:check && npm test",
+    "check:odoo18": "npm run build && ODOO_VERSION=18 node --test tests/odoo18.ts"
+  },
+  "dependencies": {
+    "@godoo-dev/client": "0.13.0",
+    "tsx": "^4.21.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@godoo-dev/testcontainers": "1.1.5",
+    "@types/node": "^26.6.6",
+    "eslint": "^10.14.0",
+    "prettier": "^3.9.10",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.72.1"
+  }
+}
