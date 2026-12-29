@@ -43,8 +43,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - &node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24.22.2'
           package-manager-cache: false
@@ -80,7 +79,11 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - *node
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.22.2'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
       - name: Publish the checked tarball
         env:
           GH_TOKEN: ${{ github.token }}
@@ -90,4 +93,4 @@ jobs:
           printf %s "$TARBALL" | base64 -d > package.tgz
           test "$(sha512sum package.tgz | cut -d' ' -f1)" = "$EXPECTED"
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
-          npm publish ./package.tgz --ignore-scripts --access public --registry=https://registry.npmjs.org
+          npm publish ./package.tgz --ignore-scripts --access public --registry=https://registry.npmjs.org --provenance
