@@ -1,6 +1,6 @@
 {
   "name": "@godoo-dev/attest",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Check business agreements on neutralized Odoo replicas",
   "license": "MIT",
   "author": "Marc Fargas",
@@ -16,15 +16,34 @@
     "qa",
     "typescript"
   ],
-  "repository": { "type": "git", "url": "git+https://github.com/godoo-dev/godoo-attest.git" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/godoo-dev/godoo-attest.git"
+  },
   "homepage": "https://github.com/godoo-dev/godoo-attest#readme",
-  "bugs": { "url": "https://github.com/godoo-dev/godoo-attest/issues" },
-  "publishConfig": { "access": "public", "registry": "https://registry.npmjs.org" },
+  "bugs": {
+    "url": "https://github.com/godoo-dev/godoo-attest/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  },
   "type": "module",
-  "engines": { "node": ">=24" },
-  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
-  "bin": { "attest": "./dist/cli.js" },
-  "files": ["dist"],
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "attest": "./dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "prepack": "npm run build",
