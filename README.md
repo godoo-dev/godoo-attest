@@ -155,6 +155,6 @@ changed one. Invalid invocation also exits 2. For programmatic use, import
 
 ## Development
 
-Run `npm ci` and `npm run check` for the build, type checks, lint, formatting
-and offline tests. `npm run check:odoo18` needs Docker and starts a disposable
-Odoo and PostgreSQL pair.
+Run `npm ci --ignore-scripts` and `npm run check` for the build, type checks,
+lint, formatting and offline tests. `npm run check:odoo18` needs Docker and
+starts a disposable Odoo and PostgreSQL pair.
